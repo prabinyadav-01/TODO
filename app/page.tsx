@@ -1,65 +1,168 @@
-import Image from "next/image";
+"use client"
+import React from "react";
+import {Form, Input, Select, SelectItem, Checkbox, Button} from "@heroui/react";
 
-export default function Home() {
+export default function App() {
+  const [password, setPassword] = React.useState("");
+  const [submitted, setSubmitted] = React.useState(null);
+  const [errors, setErrors] = React.useState({});
+
+  // Real-time password validation
+  const getPasswordError = (value:string) => {
+    if (value.length < 4) {
+      return "Password must be 4 characters or more";
+    }
+    if ((value.match(/[A-Z]/g) || []).length < 1) {
+      return "Password needs at least 1 uppercase letter";
+    }
+    if ((value.match(/[^a-z]/gi) || []).length < 1) {
+      return "Password needs at least 1 symbol";
+    }
+
+    return null;
+  };
+
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data:any = Object.fromEntries(new FormData(e.currentTarget));
+
+    // Custom validation checks
+    const newErrors:any = {
+
+    };
+
+    // Password validation
+    const passwordError = getPasswordError(data.password as string);
+
+    if (passwordError) {
+      newErrors.password = passwordError;
+    }
+
+    // Username validation
+    if (data.name === "admin") {
+      newErrors.name = "Nice try! Choose a different username";
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+
+      return;
+    }
+
+    if (data.terms !== "true") {
+      setErrors({terms: "Please accept the terms"});
+
+      return;
+    }
+
+    // Clear errors and submit
+    setErrors({});
+    setSubmitted(data);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <Form
+      className="w-full justify-center items-center space-y-4"
+      validationErrors={errors}
+      onReset={() => setSubmitted(null)}
+      onSubmit={onSubmit}
+    >
+      <h1>Login</h1>
+      <div className="flex flex-col gap-4 max-w-md">
+        <Input
+          isRequired
+          errorMessage={({validationDetails}) => {
+            if (validationDetails.valueMissing) {
+              return "Please enter your name";
+            }
+
+            return errors.name;
+          }}
+          label="Name"
+          labelPlacement="outside"
+          name="name"
+          placeholder="Enter your name"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+
+        <Input
+          isRequired
+          errorMessage={({validationDetails}) => {
+            if (validationDetails.valueMissing) {
+              return "Please enter your email";
+            }
+            if (validationDetails.typeMismatch) {
+              return "Please enter a valid email address";
+            }
+          }}
+          label="Email"
+          labelPlacement="outside"
+          name="email"
+          placeholder="Enter your email"
+          type="email"
+        />
+
+        <Input
+          isRequired
+          errorMessage={getPasswordError(password)}
+          isInvalid={getPasswordError(password) !== null}
+          label="Password"
+          labelPlacement="outside"
+          name="password"
+          placeholder="Enter your password"
+          type="password"
+          value={password}
+          onValueChange={setPassword}
+        />
+
+        <Select
+          isRequired
+          label="Country"
+          labelPlacement="outside"
+          name="country"
+          placeholder="Select country"
+        >
+          <SelectItem key="ar">Argentina</SelectItem>
+          <SelectItem key="us">United States</SelectItem>
+          <SelectItem key="ca">Canada</SelectItem>
+          <SelectItem key="uk">United Kingdom</SelectItem>
+          <SelectItem key="au">Australia</SelectItem>
+        </Select>
+
+        <Checkbox
+          isRequired
+          classNames={{
+            label: "text-small",
+          }}
+          isInvalid={!!errors.terms}
+          name="terms"
+          validationBehavior="aria"
+          value="true"
+          onValueChange={() => setErrors((prev) => ({...prev, terms: undefined}))}
+        >
+          I agree to the terms and conditions
+        </Checkbox>
+
+        {errors.terms && <span className="text-danger text-small">{errors.terms}</span>}
+
+        <div className="flex gap-4">
+          <Button className="w-full" color="primary" type="submit">
+            Submit
+          </Button>
+          <Button type="reset" variant="bordered">
+            Reset
+          </Button>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+
+      {submitted && (
+        <div className="text-small text-default-500 mt-4">
+          Submitted data: <pre>{JSON.stringify(submitted, null, 2)}</pre>
         </div>
-      </main>
-    </div>
+      )}
+  
+    </Form>
+    
   );
 }
+
+
